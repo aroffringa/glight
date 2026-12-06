@@ -74,12 +74,18 @@ class FixtureControl final : public Controllable {
    * @param channelValues An array of 512 output values (in 24 bit ControlValue scaling).
    */
   void GetChannelValues(unsigned *channelValues, unsigned universe, bool primary) const {
-    if (duplicated_source_) {
-      duplicated_source_->GetChannelValues(channelValues, universe, primary);
-      unsigned destination_channel = fixture_->GetFirstChannel().Channel();
-      for (unsigned ch = duplicated_start_channel_; ch != duplicated_end_channel_; ++ch) {
-        channelValues[destination_channel] = channelValues[ch];
-        ++destination_channel;
+    if (FixtureControl *duplicated_source = DuplicatedSource()) {
+      if (universe == fixture_->GetUniverse()) {
+        std::array<unsigned, 512> source_values{};
+        duplicated_source->GetChannelValues(source_values.data(),
+                                            duplicated_source->fixture_->GetUniverse(), primary);
+        const std::vector<unsigned> source_channels = duplicated_source->fixture_->GetChannels();
+        const std::vector<unsigned> destination_channels = fixture_->GetChannels();
+        if (source_channels.size() == destination_channels.size()) {
+          for (size_t i = 0; i != source_channels.size(); ++i) {
+            channelValues[destination_channels[i]] = source_values[source_channels[i]];
+          }
+        }
       }
     } else {
       for (size_t i = 0; i != fixture_->Functions().size(); ++i) {
@@ -110,23 +116,20 @@ class FixtureControl final : public Controllable {
 
   const std::vector<std::unique_ptr<Filter>> &Filters() const { return filters_; }
 
-  FixtureControl *DuplicatedSource() const { return duplicated_source_; }
+  FixtureControl *DuplicatedSource() const { return duplicated_source_.Get(); }
 
-  void SetDuplicatedSource(FixtureControl *source) {
-    assert(source != this);
-    duplicated_source_ = source;
-    if (duplicated_source_) {
-      assert(source->DuplicatedSource() == nullptr);
-      const std::vector<unsigned> duplicated_source_channels =
-          duplicated_source_->fixture_->GetChannels();
-      if (!duplicated_source_channels.empty()) {
-        duplicated_start_channel_ = duplicated_source_channels.front();
-        duplicated_end_channel_ = duplicated_source_channels.back() + 1;
-      } else {
-        duplicated_start_channel_ = 0;
-        duplicated_end_channel_ = 0;
-      }
+  bool SetDuplicatedSource(system::ObservingPtr<FixtureControl> source) {
+    FixtureControl *source_control = source.Get();
+    if (source_control == nullptr) {
+      duplicated_source_ = nullptr;
+      return true;
     }
+    if (source_control == this || source_control->DuplicatedSource() ||
+        source_control->fixture_->GetChannels().size() != fixture_->GetChannels().size()) {
+      return false;
+    }
+    duplicated_source_ = std::move(source);
+    return true;
   }
 
  private:
@@ -139,11 +142,7 @@ class FixtureControl final : public Controllable {
   // defines the inputs of this fixture, and the result of filters_.back()
   // is sent to the previous filter, unless filters_.front() is reached.
   std::vector<std::unique_ptr<Filter>> filters_;
-  // TODO this should become an ObservingPtr, such that it is known whether the object
-  // was destroyed. Right now this would cause a crash.
-  FixtureControl *duplicated_source_ = nullptr;
-  size_t duplicated_start_channel_;
-  size_t duplicated_end_channel_;
+  system::ObservingPtr<FixtureControl> duplicated_source_;
 };
 
 }  // namespace glight::theatre

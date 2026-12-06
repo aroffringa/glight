@@ -109,17 +109,19 @@ void FixtureProperties::onSetDuplicatedDmxSource() {
       system::ObservingPtr<theatre::FolderObject> object = local_dialog->SelectedObject();
       if (object) {
         theatre::FixtureControl *duplicated_control =
-            static_cast<theatre::FixtureControl *>(object.Get());
+            dynamic_cast<theatre::FixtureControl *>(object.Get());
         // Can't duplicate a control that is already duplicated itself; silently ignore for now
         // TODO.
-        if (!duplicated_control->DuplicatedSource()) {
+        if (duplicated_control && !duplicated_control->DuplicatedSource()) {
+          const system::ObservingPtr<theatre::FixtureControl> duplicated_control_ptr =
+              system::StaticObserverCast<theatre::FixtureControl>(object);
           const std::vector<system::ObservingPtr<theatre::Fixture>> &fixtures =
               Instance::Selection().Selection();
           for (const system::ObservingPtr<theatre::Fixture> &fixture : fixtures) {
             system::ObservingPtr<theatre::FixtureControl> control =
                 Instance::Management().GetFixtureControl(*fixture);
             if (duplicated_control != control.Get()) {
-              control->SetDuplicatedSource(duplicated_control);
+              control->SetDuplicatedSource(duplicated_control_ptr);
             }
           }
           update();

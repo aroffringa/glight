@@ -262,7 +262,7 @@ void ParseTheatre(const Object &node, Management &management) {
 }
 
 void ParseFixtureControl(const Object &node, Management &management,
-                         std::vector<std::pair<std::string, std::string>> duplicated_sources) {
+                         std::vector<std::pair<std::string, std::string>> &duplicated_sources) {
   Fixture &fixture = management.GetTheatre().GetFixture(ToStr(node["fixture-ref"]));
   ObservingPtr<FixtureControl> control_ptr = management.AddFixtureControlPtr(fixture);
   ParseFolderAttr(node, control_ptr, management);
@@ -474,9 +474,14 @@ void ParseControls(const Array &node, Management &management) {
   // to the duplicated are stored and are now looked up and connected.
   for (const std::pair<std::string, std::string> &duplicated_control :
        duplicated_fixture_controls) {
-    FolderObject &source = management.GetObjectFromPath(duplicated_control.first);
-    FolderObject &dest = management.GetObjectFromPath(duplicated_control.second);
-    static_cast<FixtureControl &>(source).SetDuplicatedSource(static_cast<FixtureControl *>(&dest));
+    FixtureControl &destination =
+        dynamic_cast<FixtureControl &>(management.GetObjectFromPath(duplicated_control.first));
+    FixtureControl &source =
+        dynamic_cast<FixtureControl &>(management.GetObjectFromPath(duplicated_control.second));
+    if (!destination.SetDuplicatedSource(management.GetFixtureControl(source.GetFixture()))) {
+      throw std::runtime_error("Invalid duplicated source for fixture control " +
+                               destination.Name());
+    }
   }
 }
 
