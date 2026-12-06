@@ -33,7 +33,8 @@ namespace glight::system {
  * than a set optional (independent of the magic value that is used).
  */
 template <typename NumberType>
-requires(std::is_arithmetic_v<NumberType>) class OptionalNumber {
+  requires(std::is_arithmetic_v<NumberType>)
+class OptionalNumber {
  public:
   static constexpr NumberType UnsetValue = std::is_signed_v<NumberType>
                                                ? std::numeric_limits<NumberType>::lowest()
@@ -44,9 +45,8 @@ requires(std::is_arithmetic_v<NumberType>) class OptionalNumber {
   constexpr explicit OptionalNumber(std::nullopt_t) noexcept {}
 
   template <class T = NumberType>
-  requires(!std::is_same_v<T, OptionalNumber<T>>) constexpr explicit OptionalNumber(
-      T number) noexcept
-      : number_(number) {
+    requires(!std::is_same_v<T, OptionalNumber<T>>)
+  constexpr explicit OptionalNumber(T number) noexcept : number_(number) {
     assert(static_cast<NumberType>(number) != UnsetValue);
   }
 
@@ -55,7 +55,7 @@ requires(std::is_arithmetic_v<NumberType>) class OptionalNumber {
   constexpr OptionalNumber(OptionalNumber<NumberType>&& source) noexcept = default;
 
   template <typename T>
-  requires std::convertible_to<T, NumberType>
+    requires std::convertible_to<T, NumberType>
   constexpr explicit OptionalNumber(const std::optional<T>& source) noexcept
       : number_(source ? *source : UnsetValue) {}
 
@@ -65,7 +65,7 @@ requires(std::is_arithmetic_v<NumberType>) class OptionalNumber {
   }
 
   template <class T>
-  requires std::convertible_to<T, NumberType>
+    requires std::convertible_to<T, NumberType>
   constexpr OptionalNumber<NumberType>& operator=(T number) noexcept {
     assert(static_cast<NumberType>(number) != UnsetValue);
     number_ = static_cast<T>(number);
@@ -223,7 +223,7 @@ requires(std::is_arithmetic_v<NumberType>) class OptionalNumber {
   constexpr void Reset() noexcept { number_ = UnsetValue; }
 
   template <typename T = NumberType>
-  requires std::convertible_to<T, NumberType>
+    requires std::convertible_to<T, NumberType>
   constexpr void Emplace(T value) noexcept {
     assert(static_cast<NumberType>(value) != UnsetValue);
     number_ = static_cast<NumberType>(value);

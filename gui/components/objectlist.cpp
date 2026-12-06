@@ -83,6 +83,9 @@ void ObjectList::fillList() {
     case ObjectListType::All:
       objectColumn->set_title("object");
       break;
+    case ObjectListType::OnlyFixtures:
+      objectColumn->set_title("fixture");
+      break;
     case ObjectListType::OnlyPresetCollections:
       objectColumn->set_title("preset collection");
       break;
@@ -111,7 +114,8 @@ void ObjectList::fillListFolder(const Folder &folder, const FolderObject *select
   bool showChases = _displayType == ObjectListType::OnlyChases || almostAll;
   bool showEffects = _displayType == ObjectListType::OnlyEffects ||
                      _displayType == ObjectListType::OnlyVariables || almostAll;
-  bool showFixtures = _displayType == ObjectListType::All;
+  bool showFixtures =
+      _displayType == ObjectListType::All || _displayType == ObjectListType::OnlyFixtures;
 
   Glib::RefPtr<Gtk::IconTheme> theme = Gtk::IconTheme::get_for_display(Gdk::Display::get_default());
   int icon_height = 16;

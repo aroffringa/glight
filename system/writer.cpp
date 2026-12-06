@@ -295,6 +295,9 @@ void writeFixtureControl(WriteState &state, const FixtureControl &control) {
     }
     state.writer.EndArray();
   }
+  if (control.DuplicatedSource()) {
+    state.writer.String("duplicated-source", control.DuplicatedSource()->FullPath());
+  }
   state.writer.EndObject();
 }
 

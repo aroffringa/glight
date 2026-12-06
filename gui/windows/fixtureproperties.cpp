@@ -5,6 +5,8 @@
 #include "gui/instance.h"
 #include "gui/units.h"
 
+#include "gui/dialogs/controllableselectiondialog.h"
+
 #include <gtkmm/messagedialog.h>
 
 #include "theatre/fixture.h"
@@ -35,12 +37,15 @@ FixtureProperties::FixtureProperties() {
   main_grid_.attach(upside_down_cb_, 0, 3, 2, 1);
   main_grid_.attach(phase_label_, 0, 4);
   main_grid_.attach(phase_entry_, 1, 4);
+  main_grid_.attach(duplicate_dmx_label_, 0, 5);
+  main_grid_.attach(duplicate_dmx_button_, 1, 5);
+  duplicate_dmx_button_.signal_clicked().connect([&]() { onSetDuplicatedDmxSource(); });
 
   button_box_.set_homogeneous(true);
 
   set_button_.signal_clicked().connect([&]() { onSetClicked(); });
   button_box_.append(set_button_);
-  main_grid_.attach(button_box_, 0, 5, 2, 1);
+  main_grid_.attach(button_box_, 0, 6, 2, 1);
 
   set_child(main_grid_);
 
@@ -60,6 +65,13 @@ void FixtureProperties::update() {
     static_tilt_entry_.set_text(AngleToNiceString(first_fixture.StaticTilt()));
     upside_down_cb_.set_active(first_fixture.IsUpsideDown());
     phase_entry_.set_text(std::to_string(first_fixture.ElectricPhase()));
+    system::ObservingPtr<theatre::FixtureControl> control =
+        Instance::Management().GetFixtureControl(first_fixture);
+    if (control && control->DuplicatedSource()) {
+      duplicate_dmx_button_.set_label(control->DuplicatedSource()->Name());
+    } else {
+      duplicate_dmx_button_.set_label("...");
+    }
   }
 }
 
@@ -82,6 +94,41 @@ void FixtureProperties::onSetClicked() {
   }
   lock.unlock();
   Instance::Events().EmitUpdate();
+}
+
+void FixtureProperties::onSetDuplicatedDmxSource() {
+  std::unique_ptr<ControllableSelectionDialog> dialog =
+      std::make_unique<ControllableSelectionDialog>("Select duplicated source fixture", false);
+  dialog->SetFilter(ObjectListType::OnlyFixtures);
+  dialog_ = std::move(dialog);
+  dialog_->signal_response().connect([&](int response) {
+    if (response == Gtk::ResponseType::OK) {
+      std::unique_lock lock(Instance::Management().Mutex());
+      ControllableSelectionDialog *local_dialog =
+          static_cast<ControllableSelectionDialog *>(dialog_.get());
+      system::ObservingPtr<theatre::FolderObject> object = local_dialog->SelectedObject();
+      if (object) {
+        theatre::FixtureControl *duplicated_control =
+            static_cast<theatre::FixtureControl *>(object.Get());
+        // Can't duplicate a control that is already duplicated itself; silently ignore for now
+        // TODO.
+        if (!duplicated_control->DuplicatedSource()) {
+          const std::vector<system::ObservingPtr<theatre::Fixture>> &fixtures =
+              Instance::Selection().Selection();
+          for (const system::ObservingPtr<theatre::Fixture> &fixture : fixtures) {
+            system::ObservingPtr<theatre::FixtureControl> control =
+                Instance::Management().GetFixtureControl(*fixture);
+            if (duplicated_control != control.Get()) {
+              control->SetDuplicatedSource(duplicated_control);
+            }
+          }
+          update();
+        }
+      }
+    }
+    dialog_.reset();
+  });
+  dialog_->show();
 }
 
 }  // namespace glight::gui::windows
