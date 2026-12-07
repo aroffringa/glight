@@ -46,6 +46,7 @@ class Folder : public FolderObject {
   void Remove(FolderObject &object) {
     std::vector<system::ObservingPtr<FolderObject>>::iterator srciter =
         std::find(_objects.begin(), _objects.end(), &object);
+    assert(srciter != _objects.end());
     _objects.erase(srciter);
   }
 

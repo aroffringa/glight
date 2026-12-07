@@ -86,13 +86,16 @@ BOOST_AUTO_TEST_CASE(DuplicatedSourceMapsChannelsAndExpiresSafely) {
   Management management(settings);
   ObservingPtr<FixtureType> fixture_type =
       management.GetTheatre().AddFixtureTypePtr(StockFixture::Rgb);
+  management.RootFolder().Add(fixture_type);
   const FixtureMode &mode = fixture_type->Modes()[2];
   Fixture &source_fixture = *management.GetTheatre().AddFixture(mode);
   Fixture &destination_fixture = *management.GetTheatre().AddFixture(mode);
   source_fixture.SetChannel(DmxChannel(510, 1));
   destination_fixture.SetChannel(DmxChannel(100, 0));
-  ObservingPtr<FixtureControl> source = management.AddFixtureControlPtr(source_fixture);
-  ObservingPtr<FixtureControl> destination = management.AddFixtureControlPtr(destination_fixture);
+  ObservingPtr<FixtureControl> source =
+      management.AddFixtureControlPtr(source_fixture, management.RootFolder());
+  ObservingPtr<FixtureControl> destination =
+      management.AddFixtureControlPtr(destination_fixture, management.RootFolder());
   BOOST_REQUIRE(destination->SetDuplicatedSource(source));
 
   for (size_t i = 0; i != source->NInputs(); ++i) {
