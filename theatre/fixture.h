@@ -30,8 +30,17 @@ class Fixture : public NamedObject {
 
   const FixtureMode &Mode() const { return mode_; }
 
+  void GetChannels(std::vector<unsigned> &channels) const {
+    channels.clear();
+    for (const std::unique_ptr<FixtureFunction> &ff : functions_) {
+      channels.emplace_back(ff->MainChannel().Channel());
+      if (ff->FineChannel()) channels.emplace_back(ff->FineChannel()->Channel());
+    }
+  }
+
   std::vector<unsigned> GetChannels() const {
     std::vector<unsigned> channels;
+    channels.reserve(functions_.size());
     for (const std::unique_ptr<FixtureFunction> &ff : functions_) {
       channels.emplace_back(ff->MainChannel().Channel());
       if (ff->FineChannel()) channels.emplace_back(ff->FineChannel()->Channel());
