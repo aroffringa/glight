@@ -124,10 +124,13 @@ class FixtureControl final : public Controllable {
     if (source_control == nullptr) {
       duplicated_source_ = nullptr;
       return true;
-    } else if (source_control == this || source_control->DuplicatedSource() ||
-               source_control->fixture_->GetChannels().size() != fixture_->GetChannels().size()) {
+    } else if (source_control->fixture_->GetChannels().size() != fixture_->GetChannels().size()) {
       return false;
     } else {
+      for (const FixtureControl *control = source_control; control;
+           control = control->DuplicatedSource()) {
+        if (control == this) return false;
+      }
       duplicated_source_ = std::move(source);
       return true;
     }

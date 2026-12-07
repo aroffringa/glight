@@ -100,9 +100,16 @@ void FixtureProperties::onSetDuplicatedDmxSource() {
   std::unique_ptr<ControllableSelectionDialog> dialog =
       std::make_unique<ControllableSelectionDialog>("Select duplicated source fixture", false);
   dialog->SetFilter(ObjectListType::OnlyFixtures);
+  dialog->add_button("Clear", Gtk::ResponseType::REJECT);
   dialog_ = std::move(dialog);
   dialog_->signal_response().connect([&](int response) {
-    if (response == Gtk::ResponseType::OK) {
+    if (response == Gtk::ResponseType::REJECT) {
+      std::unique_lock lock(Instance::Management().Mutex());
+      for (const auto &fixture : Instance::Selection().Selection()) {
+        Instance::Management().GetFixtureControl(*fixture)->SetDuplicatedSource({});
+      }
+      update();
+    } else if (response == Gtk::ResponseType::OK) {
       std::unique_lock lock(Instance::Management().Mutex());
       ControllableSelectionDialog *local_dialog =
           static_cast<ControllableSelectionDialog *>(dialog_.get());
@@ -110,9 +117,7 @@ void FixtureProperties::onSetDuplicatedDmxSource() {
       if (object) {
         theatre::FixtureControl *duplicated_control =
             dynamic_cast<theatre::FixtureControl *>(object.Get());
-        // Can't duplicate a control that is already duplicated itself; silently ignore for now
-        // TODO.
-        if (duplicated_control && !duplicated_control->DuplicatedSource()) {
+        if (duplicated_control) {
           const system::ObservingPtr<theatre::FixtureControl> duplicated_control_ptr =
               system::StaticObserverCast<theatre::FixtureControl>(object);
           const std::vector<system::ObservingPtr<theatre::Fixture>> &fixtures =

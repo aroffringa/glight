@@ -131,4 +131,36 @@ BOOST_AUTO_TEST_CASE(DuplicatedSourceMapsChannelsAndExpiresSafely) {
   BOOST_CHECK(!destination->SetDuplicatedSource(incompatible));
 }
 
+BOOST_AUTO_TEST_CASE(DuplicatedSourceChainsRejectCycles) {
+  const glight::system::Settings settings;
+  Management management(settings);
+  ObservingPtr<FixtureType> type = management.GetTheatre().AddFixtureTypePtr(StockFixture::Light);
+  const FixtureMode &mode = type->Modes().front();
+  Fixture &a_fixture = *management.GetTheatre().AddFixture(mode);
+  Fixture &b_fixture = *management.GetTheatre().AddFixture(mode);
+  Fixture &c_fixture = *management.GetTheatre().AddFixture(mode);
+  a_fixture.SetChannel(DmxChannel(1, 0));
+  b_fixture.SetChannel(DmxChannel(2, 1));
+  c_fixture.SetChannel(DmxChannel(3, 2));
+  auto a = management.AddFixtureControlPtr(a_fixture);
+  auto b = management.AddFixtureControlPtr(b_fixture);
+  auto c = management.AddFixtureControlPtr(c_fixture);
+  BOOST_REQUIRE(a->SetDuplicatedSource(b));
+  BOOST_REQUIRE(b->SetDuplicatedSource(c));
+  BOOST_CHECK(!c->SetDuplicatedSource(a));
+  BOOST_CHECK(!a->SetDuplicatedSource(a));
+  BOOST_CHECK(a->DuplicatedSource() == b.Get());
+
+  c->InputValue(0, true) = ControlValue::Max();
+  Timing timing(0.0, 0, 0, 0, 0);
+  c->Mix(timing, true);
+  std::array<unsigned, 512> values{};
+  a->GetChannelValues(values.data(), 0, true);
+  BOOST_CHECK_EQUAL(values[1], ControlValue::MaxUInt());
+
+  BOOST_CHECK(a->SetDuplicatedSource({}));
+  BOOST_CHECK(a->DuplicatedSource() == nullptr);
+  BOOST_CHECK(c->SetDuplicatedSource(a));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
