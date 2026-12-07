@@ -23,8 +23,10 @@ class ControllableSelectionDialog : public Gtk::Dialog {
     object_browser_.SignalSelectionChange().connect([&]() { OnSelectionChanged(); });
     get_content_area()->append(object_browser_);
 
-    new_button_.signal_clicked().connect([&]() { OnNew(); });
-    get_content_area()->append(new_button_);
+    if (show_new_button) {
+      new_button_.signal_clicked().connect([&]() { OnNew(); });
+      get_content_area()->append(new_button_);
+    }
 
     add_button("Cancel", Gtk::ResponseType::CANCEL);
     select_button_ = add_button("Select", Gtk::ResponseType::OK);

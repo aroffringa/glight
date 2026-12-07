@@ -11,6 +11,8 @@
 
 #include "filters/filter.h"
 
+#include "system/trackableptr.h"
+
 namespace glight::theatre {
 
 class FixtureControl final : public Controllable {
@@ -66,10 +68,31 @@ class FixtureControl final : public Controllable {
     std::swap(filtered_[is_primary], in_scratch_);
   }
 
+  /**
+   * Sets all channels that are used in this fixture to the mixed output values.
+   * Other channels are not modified. Existing values are overwritten.
+   * @param channelValues An array of 512 output values (in 24 bit ControlValue scaling).
+   */
   void GetChannelValues(unsigned *channelValues, unsigned universe, bool primary) const {
-    for (size_t i = 0; i != fixture_->Functions().size(); ++i) {
-      const std::unique_ptr<FixtureFunction> &ff = fixture_->Functions()[i];
-      ff->MixChannels(filtered_[primary][i].UInt(), MixStyle::Default, channelValues, universe);
+    if (FixtureControl *duplicated_source = DuplicatedSource()) {
+      if (universe == fixture_->GetUniverse()) {
+        std::array<unsigned, 512> source_values{};
+        duplicated_source->GetChannelValues(source_values.data(),
+                                            duplicated_source->fixture_->GetUniverse(), primary);
+        duplicated_source->fixture_->GetChannels(duplicated_source_channels_);
+        fixture_->GetChannels(duplicated_destination_channels_);
+        if (duplicated_source_channels_.size() == duplicated_destination_channels_.size()) {
+          for (size_t i = 0; i != duplicated_source_channels_.size(); ++i) {
+            channelValues[duplicated_destination_channels_[i]] =
+                source_values[duplicated_source_channels_[i]];
+          }
+        }
+      }
+    } else {
+      for (size_t i = 0; i != fixture_->Functions().size(); ++i) {
+        const std::unique_ptr<FixtureFunction> &ff = fixture_->Functions()[i];
+        ff->MixChannels(filtered_[primary][i].UInt(), MixStyle::Default, channelValues, universe);
+      }
     }
   }
 
@@ -94,6 +117,25 @@ class FixtureControl final : public Controllable {
 
   const std::vector<std::unique_ptr<Filter>> &Filters() const { return filters_; }
 
+  FixtureControl *DuplicatedSource() const { return duplicated_source_.Get(); }
+
+  bool SetDuplicatedSource(system::ObservingPtr<FixtureControl> source) {
+    const FixtureControl *source_control = source.Get();
+    if (source_control == nullptr) {
+      duplicated_source_ = nullptr;
+      return true;
+    } else if (source_control->fixture_->GetChannels().size() != fixture_->GetChannels().size()) {
+      return false;
+    } else {
+      for (const FixtureControl *control = source_control; control;
+           control = control->DuplicatedSource()) {
+        if (control == this) return false;
+      }
+      duplicated_source_ = std::move(source);
+      return true;
+    }
+  }
+
  private:
   Fixture *fixture_;
   std::array<std::vector<ControlValue>, 2> values_;
@@ -104,6 +146,9 @@ class FixtureControl final : public Controllable {
   // defines the inputs of this fixture, and the result of filters_.back()
   // is sent to the previous filter, unless filters_.front() is reached.
   std::vector<std::unique_ptr<Filter>> filters_;
+  system::ObservingPtr<FixtureControl> duplicated_source_;
+  mutable std::vector<unsigned> duplicated_source_channels_;
+  mutable std::vector<unsigned> duplicated_destination_channels_;
 };
 
 }  // namespace glight::theatre

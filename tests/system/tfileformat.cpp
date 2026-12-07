@@ -295,4 +295,70 @@ BOOST_AUTO_TEST_CASE(ReadAndWrite) {
   CheckEqual(read_management, write_management);
 }
 
+BOOST_AUTO_TEST_CASE(DuplicatedSourcesRoundTrip) {
+  glight::system::Settings settings;
+  Management management(settings);
+  management.RootFolder().SetName("Root/Name");
+  Folder &folder = management.AddFolder(management.RootFolder(), "Folder/Name");
+  ObservingPtr<FixtureType> type = management.GetTheatre().AddFixtureTypePtr(StockFixture::Light);
+  management.RootFolder().Add(type);
+  const FixtureMode &mode = type->Modes().front();
+  Fixture &b_fixture = *management.GetTheatre().AddFixture(mode);
+  Fixture &a_fixture = *management.GetTheatre().AddFixture(mode);
+  Fixture &c_fixture = *management.GetTheatre().AddFixture(mode);
+  auto b = management.AddFixtureControlPtr(b_fixture, folder);
+  auto a = management.AddFixtureControlPtr(a_fixture, management.RootFolder());
+  auto c = management.AddFixtureControlPtr(c_fixture, folder);
+  b->SetName("Middle/Fixture");
+  a->SetName("Destination/Fixture");
+  c->SetName("Source/Fixture");
+  BOOST_REQUIRE(a->SetDuplicatedSource(b));
+  BOOST_REQUIRE(b->SetDuplicatedSource(c));
+
+  std::ostringstream stream;
+  glight::system::Write(stream, management, nullptr);
+  Management loaded(settings);
+  std::istringstream input(stream.str());
+  glight::system::Read(input, loaded, nullptr);
+  auto loaded_b = loaded.GetFixtureControl(loaded.GetTheatre().GetFixture(b_fixture.Name()));
+  auto loaded_a = loaded.GetFixtureControl(loaded.GetTheatre().GetFixture(a_fixture.Name()));
+  auto loaded_c = loaded.GetFixtureControl(loaded.GetTheatre().GetFixture(c_fixture.Name()));
+  BOOST_REQUIRE(loaded_a);
+  BOOST_REQUIRE(loaded_b);
+  BOOST_REQUIRE(loaded_c);
+  BOOST_CHECK(loaded_a->DuplicatedSource() == loaded_b.Get());
+  BOOST_CHECK(loaded_b->DuplicatedSource() == loaded_c.Get());
+}
+
+BOOST_AUTO_TEST_CASE(LegacyDuplicatedSourcePath) {
+  glight::system::Settings settings;
+  Management management(settings);
+  ObservingPtr<FixtureType> type = management.GetTheatre().AddFixtureTypePtr(StockFixture::Light);
+  management.RootFolder().Add(type);
+  const FixtureMode &mode = type->Modes().front();
+  Fixture &source_fixture = *management.GetTheatre().AddFixture(mode);
+  Fixture &destination_fixture = *management.GetTheatre().AddFixture(mode);
+  auto source = management.AddFixtureControlPtr(source_fixture, management.RootFolder());
+  auto destination = management.AddFixtureControlPtr(destination_fixture, management.RootFolder());
+  BOOST_REQUIRE(destination->SetDuplicatedSource(source));
+
+  std::ostringstream stream;
+  glight::system::Write(stream, management, nullptr);
+  std::string json = stream.str();
+  const std::string reference = "\"duplicated-source\": {";
+  const size_t start = json.find(reference);
+  BOOST_REQUIRE(start != std::string::npos);
+  const size_t end = json.find('}', start);
+  BOOST_REQUIRE(end != std::string::npos);
+  json.replace(start, end - start + 1, "\"duplicated-source\": \"" + source->FullPath() + "\"");
+  Management loaded(settings);
+  std::istringstream input(json);
+  glight::system::Read(input, loaded, nullptr);
+  auto loaded_source =
+      loaded.GetFixtureControl(loaded.GetTheatre().GetFixture(source_fixture.Name()));
+  auto loaded_destination =
+      loaded.GetFixtureControl(loaded.GetTheatre().GetFixture(destination_fixture.Name()));
+  BOOST_CHECK(loaded_destination->DuplicatedSource() == loaded_source.Get());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

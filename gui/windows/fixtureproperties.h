@@ -6,6 +6,7 @@
 #include <gtkmm/box.h>
 #include <gtkmm/button.h>
 #include <gtkmm/checkbutton.h>
+#include <gtkmm/dialog.h>
 #include <gtkmm/entry.h>
 #include <gtkmm/grid.h>
 #include <gtkmm/label.h>
@@ -33,6 +34,7 @@ class FixtureProperties : public Gtk::Window {
  private:
   void update();
   void onSetClicked();
+  void onSetDuplicatedDmxSource();
 
   sigc::scoped_connection update_controllables_connection_;
   sigc::scoped_connection selection_change_connection_;
@@ -49,8 +51,13 @@ class FixtureProperties : public Gtk::Window {
   Gtk::CheckButton upside_down_cb_{"Is upside down"};
   Gtk::Label phase_label_{"Electric phase:"};
   Gtk::Entry phase_entry_;
+  Gtk::Label duplicate_dmx_label_{"Duplicate DMX from:"};
+  Gtk::Button duplicate_dmx_button_;
+
   Gtk::Box button_box_;
   Gtk::Button set_button_{"Set"};
+
+  std::unique_ptr<Gtk::Dialog> dialog_;
 };
 
 }  // namespace glight::gui::windows

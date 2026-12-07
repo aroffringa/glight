@@ -25,6 +25,7 @@ using system::ObservingPtr;
 enum class ObjectListType {
   AllExceptFixtures,
   All,
+  OnlyFixtures,
   OnlyPresetCollections,
   OnlyChases,
   OnlyEffects,

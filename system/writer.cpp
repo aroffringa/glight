@@ -295,6 +295,12 @@ void writeFixtureControl(WriteState &state, const FixtureControl &control) {
     }
     state.writer.EndArray();
   }
+  if (control.DuplicatedSource()) {
+    state.writer.StartObject("duplicated-source");
+    state.writer.String("name", control.DuplicatedSource()->Name());
+    state.writer.OptionalNumber("folder", state.folderIds[&control.DuplicatedSource()->Parent()]);
+    state.writer.EndObject();
+  }
   state.writer.EndObject();
 }
 
