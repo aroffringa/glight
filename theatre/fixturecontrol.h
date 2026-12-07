@@ -119,17 +119,17 @@ class FixtureControl final : public Controllable {
   FixtureControl *DuplicatedSource() const { return duplicated_source_.Get(); }
 
   bool SetDuplicatedSource(system::ObservingPtr<FixtureControl> source) {
-    FixtureControl *source_control = source.Get();
+    const FixtureControl *source_control = source.Get();
     if (source_control == nullptr) {
       duplicated_source_ = nullptr;
       return true;
-    }
-    if (source_control == this || source_control->DuplicatedSource() ||
-        source_control->fixture_->GetChannels().size() != fixture_->GetChannels().size()) {
+    } else if (source_control == this || source_control->DuplicatedSource() ||
+               source_control->fixture_->GetChannels().size() != fixture_->GetChannels().size()) {
       return false;
+    } else {
+      duplicated_source_ = std::move(source);
+      return true;
     }
-    duplicated_source_ = std::move(source);
-    return true;
   }
 
  private:
