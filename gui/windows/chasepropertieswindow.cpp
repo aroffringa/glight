@@ -89,7 +89,7 @@ ChasePropertiesWindow::ChasePropertiesWindow(theatre::Chase &chase)
   _buttonBox.append(_toTimeSequenceButton);
 
   _closeButton.set_image_from_icon_name("window-close");
-  _closeButton.signal_clicked().connect([&]() { hide(); });
+  _closeButton.signal_clicked().connect([&]() { close(); });
   _buttonBox.append(_closeButton);
 
   _box.append(_buttonBox);

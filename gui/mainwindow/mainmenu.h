@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <giomm/actionmap.h>
+#include <giomm/menu.h>
 #include <giomm/simpleaction.h>
 
 #include <gtkmm/popovermenubar.h>
@@ -90,7 +91,8 @@ class MainMenu : public Gtk::PopoverMenuBar {
 
   void SetSceneWindowActive(bool active) { SetState(scene_window_, active); }
 
-  void SetFaderList(const std::vector<std::unique_ptr<uistate::FaderSetState>>& faders);
+  void SetFaderList(Gio::ActionMap& actions,
+                    const std::vector<std::unique_ptr<uistate::FaderSetState>>& faders);
 
   bool IsLayoutLocked() const { return GetState(layout_locked_); }
   void SetLayoutLocked(bool lock) { SetState(layout_locked_, lock); }
@@ -121,6 +123,9 @@ class MainMenu : public Gtk::PopoverMenuBar {
   std::shared_ptr<Gio::SimpleAction> fixture_types_;
 
   std::shared_ptr<Gio::SimpleAction> scene_window_;
+
+  std::shared_ptr<Gio::Menu> fader_window_section_;
+  size_t n_fader_windows_ = 0;
 };
 
 }  // namespace glight::gui

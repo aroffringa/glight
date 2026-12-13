@@ -191,6 +191,7 @@ void TimeSequencePropertiesWindow::onAddStep() {
           "Can not add this object to the time sequence: "
           "this would create a cycle in the connections.",
           false, Gtk::MessageType::ERROR);
+      dialog_->signal_response().connect([&](int) { dialog_->close(); });
       dialog_->show();
     } else {
       lock.unlock();

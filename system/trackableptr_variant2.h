@@ -20,7 +20,9 @@ struct TrackablePtrData {
 };
 
 template <typename From, typename To>
-concept StaticConversion = requires(From f) { static_cast<To>(f); };
+concept StaticConversion = requires(From f) {
+  static_cast<To>(f);
+};
 
 }  // namespace internal
 
@@ -235,8 +237,9 @@ class TrackablePtr {
   }
 
   template <typename ObserverType = T>
-    requires(std::is_same_v<ObserverType, T> || std::is_convertible_v<T*, ObserverType*>)
-  ObservingPtr<ObserverType> GetObserver() const;
+  requires(std::is_same_v<ObserverType, T> ||
+           std::is_convertible_v<T*, ObserverType*>) ObservingPtr<ObserverType> GetObserver()
+  const;
 
   /**
    * Number of observers that track this pointer.
@@ -345,15 +348,15 @@ class ObservingPtr {
   constexpr operator bool() const noexcept { return Get() != nullptr; }
 
   template <typename ImplicitCastableType>
-    requires(std::is_convertible_v<T*, ImplicitCastableType*>)
-  constexpr operator ObservingPtr<ImplicitCastableType>() const& {
+  requires(std::is_convertible_v<T*, ImplicitCastableType*>) constexpr
+  operator ObservingPtr<ImplicitCastableType>() const& {
     if (data_) data_->reference_count++;
     return ObservingPtr<ImplicitCastableType>(data_, object_);
   }
 
   template <typename ImplicitCastableType>
-    requires(std::is_convertible_v<T*, ImplicitCastableType*>)
-  constexpr operator ObservingPtr<ImplicitCastableType>() && {
+  requires(std::is_convertible_v<T*, ImplicitCastableType*>) constexpr
+  operator ObservingPtr<ImplicitCastableType>() && {
     ObservingPtr<ImplicitCastableType> result(data_, object_);
     data_ = nullptr;
     object_ = nullptr;
@@ -361,17 +364,17 @@ class ObservingPtr {
   }
 
   template <typename ExplicitCastableType>
-    requires(!std::is_convertible_v<T*, ExplicitCastableType*> &&
-             internal::StaticConversion<T*, ExplicitCastableType*>)
-  constexpr explicit operator ObservingPtr<ExplicitCastableType>() const& {
+  requires(!std::is_convertible_v<T*, ExplicitCastableType*> &&
+           internal::StaticConversion<T*, ExplicitCastableType*>) constexpr explicit
+  operator ObservingPtr<ExplicitCastableType>() const& {
     if (data_) data_->reference_count++;
     return ObservingPtr<ExplicitCastableType>(data_, static_cast<ExplicitCastableType*>(object_));
   }
 
   template <typename ExplicitCastableType>
-    requires(!std::is_convertible_v<T*, ExplicitCastableType*> &&
-             internal::StaticConversion<T*, ExplicitCastableType*>)
-  constexpr explicit operator ObservingPtr<ExplicitCastableType>() && {
+  requires(!std::is_convertible_v<T*, ExplicitCastableType*> &&
+           internal::StaticConversion<T*, ExplicitCastableType*>) constexpr explicit
+  operator ObservingPtr<ExplicitCastableType>() && {
     ObservingPtr<ExplicitCastableType> result(data_, static_cast<ExplicitCastableType*>(object_));
     data_ = nullptr;
     object_ = nullptr;
@@ -459,8 +462,9 @@ class ObservingPtr {
 
 template <typename T>
 template <typename ObservingType>
-  requires(std::is_same_v<ObservingType, T> || std::is_convertible_v<T*, ObservingType*>)
-ObservingPtr<ObservingType> TrackablePtr<T>::GetObserver() const {
+requires(std::is_same_v<ObservingType, T> || std::is_convertible_v<T*, ObservingType*>)
+    ObservingPtr<ObservingType> TrackablePtr<T>::GetObserver()
+const {
   if (object_ == nullptr) {
     return ObservingPtr<ObservingType>();
   } else if (data_ == nullptr) {

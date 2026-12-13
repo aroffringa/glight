@@ -54,10 +54,11 @@ void NameFrame::onButtonClicked() {
       theatre::FolderObject *folderObject = dynamic_cast<theatre::FolderObject *>(_namedObject);
       if (folderObject && !folderObject->IsRoot() &&
           folderObject->Parent().GetChildIfExists(newName)) {
-        Gtk::MessageDialog dialog(
+        dialog_ = std::make_unique<Gtk::MessageDialog>(
             "The folder containing this object already has an object named " + newName, false,
             Gtk::MessageType::ERROR, Gtk::ButtonsType::OK);
-        dialog.show();
+        dialog_->signal_response().connect([&](int) { dialog_.reset(); });
+        dialog_->show();
       } else {
         theatre::Management &management = Instance::Management();
         std::unique_lock<std::mutex> lock(management.Mutex());

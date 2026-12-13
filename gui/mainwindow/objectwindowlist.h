@@ -3,6 +3,7 @@
 
 #include <gtkmm/window.h>
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -10,31 +11,42 @@
 
 namespace glight::gui {
 
-template <typename T>
+template <std::derived_from<Gtk::Window> T>
 class ObjectWindowList {
  public:
   void Add(std::unique_ptr<T> window) {
     T *window_ptr = window.get();
-    window->signal_hide().connect([&, window_ptr]() { onHideWindow(window_ptr); });
+    window_ptr->signal_close_request().connect(
+        [&, window_ptr]() {
+          RemoveWindow(window_ptr);
+          // Make sure that no other handlers are called
+          return true;
+        },
+        false);
     list_.emplace_back(std::move(window));
   }
 
   const std::vector<std::unique_ptr<T>> &List() const { return list_; }
 
   T *GetOpenWindow(theatre::FolderObject &object) const {
-    for (auto &window : list_) {
-      if (&window->GetObject() == &object) return window.get();
-    }
-    return nullptr;
+    auto iter = std::find_if(
+        list_.begin(), list_.end(),
+        [&object](const std::unique_ptr<T> &window) { return &window->GetObject() == &object; });
+    if (iter == list_.end())
+      return nullptr;
+    else
+      return iter->get();
   }
 
  private:
-  void onHideWindow(T *window) {
-    for (auto iter = list_.begin(); iter != list_.end(); ++iter) {
-      if (iter->get() == window) {
-        list_.erase(iter);
-        break;
-      }
+  void RemoveWindow(T *window) {
+    auto iter = std::find_if(list_.begin(), list_.end(), [window](const std::unique_ptr<T> &item) {
+      return item.get() == window;
+    });
+    if (iter != list_.end()) {
+      // This may cause self move assignment of the pointer, but that is allowed.
+      *iter = std::move(list_.back());
+      list_.pop_back();
     }
   }
 
