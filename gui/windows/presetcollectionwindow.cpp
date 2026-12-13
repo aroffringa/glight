@@ -188,7 +188,7 @@ void PresetCollectionWindow::onUpdateControllables() {
   if (Instance::Management().Contains(*_presetCollection))
     load();
   else
-    hide();
+    close();
 }
 
 void PresetCollectionWindow::onControlValueChanged() {

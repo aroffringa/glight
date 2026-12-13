@@ -102,7 +102,7 @@ class MainWindow : public Gtk::ApplicationWindow, public EventTransmitter {
   void onMITheatreDimensionsClicked();
 
   void onFullscreen();
-  void onFaderWindowHidden(FaderWindow *window);
+  void DestroyFaderWindow(FaderWindow *window);
   void onFaderListChange();
   void onFaderWindowSelected(uistate::FaderSetState &state);
   FaderWindow *getFaderWindow(const uistate::FaderSetState &state);

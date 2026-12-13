@@ -103,7 +103,7 @@ class VisualizationWidget : public Gtk::DrawingArea {
   FixtureSelection *_globalSelection;
   sigc::scoped_connection _globalSelectionConnection;
   MainWindow *main_window_;
-  system::DeletablePtr<glight::gui::windows::FixtureProperties> _propertiesWindow;
+  std::unique_ptr<glight::gui::windows::FixtureProperties> _propertiesWindow;
   bool _isInitialized, _isTimerRunning;
   sigc::scoped_connection _timeoutConnection;
   sigc::scoped_connection update_connection_;

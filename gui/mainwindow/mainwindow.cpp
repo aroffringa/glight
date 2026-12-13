@@ -177,7 +177,7 @@ std::shared_ptr<Gtk::EventController> MainWindow::GetKeyController() {
 void MainWindow::EmitUpdate() { _signalUpdateControllables(); }
 
 void MainWindow::addFaderWindow(FaderSetState *stateOrNull) {
-  _faderWindows.emplace_back(std::make_unique<FaderWindow>(nextControlKeyRow()));
+  _faderWindows.push_back(std::make_unique<FaderWindow>(nextControlKeyRow()));
   FaderWindow *newWindow = _faderWindows.back().get();
   if (_faderWindows.size() == 1 && midi_manager_->GetNFaders() != 0) {
     newWindow->SetMidiManager(*midi_manager_);
@@ -187,7 +187,12 @@ void MainWindow::addFaderWindow(FaderSetState *stateOrNull) {
   else
     newWindow->LoadState(stateOrNull);
   newWindow->add_controller(GetKeyController());
-  newWindow->signal_hide().connect([&]() { onFaderWindowHidden(newWindow); });
+  newWindow->signal_close_request().connect(
+      [&, newWindow]() {
+        DestroyFaderWindow(newWindow);
+        return true;
+      },
+      false);
   newWindow->show();
   _state.EmitFaderSetChangeSignal();
 }
@@ -467,17 +472,16 @@ void MainWindow::onMIImportClicked() {
   dialog.show();
 }
 
-void MainWindow::onFaderWindowHidden(FaderWindow *window) {
-  for (std::vector<std::unique_ptr<FaderWindow>>::iterator i = _faderWindows.begin();
-       i != _faderWindows.end(); ++i) {
-    if (i->get() == window) {
-      _faderWindows.erase(i);
-      break;
-    }
+void MainWindow::DestroyFaderWindow(FaderWindow *window) {
+  auto iter = std::find_if(
+      _faderWindows.begin(), _faderWindows.end(),
+      [window](const std::unique_ptr<FaderWindow> &item) { return item.get() == window; });
+  if (iter != _faderWindows.end()) {
+    _faderWindows.erase(iter);
   }
 }
 
-void MainWindow::onFaderListChange() { main_menu_.SetFaderList(_state.FaderSets()); }
+void MainWindow::onFaderListChange() { main_menu_.SetFaderList(*this, _state.FaderSets()); }
 
 FaderWindow *MainWindow::getFaderWindow(const FaderSetState &state) {
   for (const std::unique_ptr<FaderWindow> &window : _faderWindows) {
@@ -489,7 +493,7 @@ FaderWindow *MainWindow::getFaderWindow(const FaderSetState &state) {
 void MainWindow::onFaderWindowSelected(FaderSetState &state) {
   FaderWindow *window = getFaderWindow(state);
   if (window) {
-    window->hide();
+    window->close();
   } else {
     addFaderWindow(&state);
   }

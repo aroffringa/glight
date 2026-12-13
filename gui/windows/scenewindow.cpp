@@ -745,6 +745,7 @@ void SceneWindow::LoadScene() {
     }
     dialog_.reset();
   });
+  dialog.show();
 }
 
 void SceneWindow::UpdateAudioWidgetKeys() {
@@ -788,17 +789,19 @@ void SceneWindow::SetFadeSpeed() {
     dialog_ = std::make_unique<StringInputDialog>("Fade speed",
                                                   "Enter new fade speed:", fade_speed_str.str());
     dialog_->signal_response().connect([this](int response) {
-      Glib::RefPtr<Gtk::TreeSelection> selection = _sceneItemsListView.get_selection();
-      Gtk::TreeModel::Path path = selection->get_selected_rows().front();
-      StringInputDialog &dialog = static_cast<StringInputDialog &>(*dialog_);
-      theatre::SceneItem *selected_item =
-          (*_sceneItemsListModel->get_iter(path))[_sceneItemsListColumns._item];
+      if (response == Gtk::ResponseType::OK) {
+        Glib::RefPtr<Gtk::TreeSelection> selection = _sceneItemsListView.get_selection();
+        Gtk::TreeModel::Path path = selection->get_selected_rows().front();
+        StringInputDialog &dialog = static_cast<StringInputDialog &>(*dialog_);
+        theatre::SceneItem *selected_item =
+            (*_sceneItemsListModel->get_iter(path))[_sceneItemsListColumns._item];
 
-      std::lock_guard<std::mutex> lock(_management.Mutex());
-      theatre::BlackoutSceneItem *blackout =
-          dynamic_cast<theatre::BlackoutSceneItem *>(selected_item);
-      if (blackout) {
-        blackout->SetFadeSpeed(std::atof(dialog.Value().c_str()));
+        std::lock_guard<std::mutex> lock(_management.Mutex());
+        theatre::BlackoutSceneItem *blackout =
+            dynamic_cast<theatre::BlackoutSceneItem *>(selected_item);
+        if (blackout) {
+          blackout->SetFadeSpeed(std::atof(dialog.Value().c_str()));
+        }
       }
       dialog_.reset();
     });

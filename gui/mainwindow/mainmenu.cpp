@@ -94,9 +94,9 @@ MainMenu::MainMenu(Gio::ActionMap& actions) {
   scene_window_ = Toggle(window_menu, "Scene", "scene", false, SceneWindow);
 
   auto fader_window_menu = Gio::Menu::create();
-  auto fader_window_section = Gio::Menu::create();
-  Add(fader_window_section, "New", "new_fader_window", [&]() { NewFaderWindow(); });
-  fader_window_menu->append_section(fader_window_section);
+  fader_window_section_ = Gio::Menu::create();
+  SetFaderList(actions, {});
+  fader_window_menu->append_section(fader_window_section_);
   window_menu->append_submenu("Fader windows", fader_window_menu);
 
   auto top_level_menu = Gio::Menu::create();
@@ -107,16 +107,27 @@ MainMenu::MainMenu(Gio::ActionMap& actions) {
   set_menu_model(top_level_menu);
 }
 
-void MainMenu::SetFaderList(const std::vector<std::unique_ptr<uistate::FaderSetState>>& faders) {
-  /*_miFaderWindows.clear();
+void MainMenu::SetFaderList(Gio::ActionMap& actions,
+                            const std::vector<std::unique_ptr<uistate::FaderSetState>>& faders) {
+  actions.remove_action("new_fader_window");
+  for (size_t i = 0; i != n_fader_windows_; ++i) {
+    const std::string action_name = "select_fader_window_" + std::to_string(i);
+    actions.remove_action(action_name);
+  }
 
-  for (const std::unique_ptr<FaderSetState>& state : faders) {
-    Gtk::CheckMenuItem& item = _miFaderWindows.emplace_back(state->name);
-    item.set_active(state->isActive);
-    item.signal_toggled().connect([&]() { FaderWindow(*state); });
-    item.show();
-    _menuFaderWindows.append(item);
-  }*/
+  fader_window_section_->remove_all();
+
+  AddMenuItem(actions, fader_window_section_, "New", "new_fader_window",
+              [&]() { NewFaderWindow(); });
+
+  for (size_t i = 0; i != faders.size(); ++i) {
+    const std::unique_ptr<uistate::FaderSetState>& state = faders[i];
+    const std::string action_name = "select_fader_window_" + std::to_string(i);
+
+    AddToggleMenuItem(actions, fader_window_section_, state->name, action_name, state->isActive,
+                      [&, state_ptr = state.get()](bool value) { FaderWindow(*state_ptr); });
+  }
+  n_fader_windows_ = faders.size();
 }
 
 }  // namespace glight::gui

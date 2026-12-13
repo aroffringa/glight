@@ -18,7 +18,7 @@ class ObjectWindowList {
     T *window_ptr = window.get();
     window_ptr->signal_close_request().connect(
         [&, window_ptr]() {
-          onHideWindow(window_ptr);
+          RemoveWindow(window_ptr);
           // Make sure that no other handlers are called
           return true;
         },
@@ -39,7 +39,7 @@ class ObjectWindowList {
   }
 
  private:
-  void onHideWindow(T *window) {
+  void RemoveWindow(T *window) {
     auto iter = std::find_if(list_.begin(), list_.end(), [window](const std::unique_ptr<T> &item) {
       return item.get() == window;
     });

@@ -639,7 +639,13 @@ void VisualizationWidget::onDesignFixtures() {
 
 void VisualizationWidget::onFixtureProperties() {
   if (!_propertiesWindow) {
-    _propertiesWindow = system::MakeDeletable<windows::FixtureProperties>();
+    _propertiesWindow = std::make_unique<windows::FixtureProperties>();
+    _propertiesWindow->signal_close_request().connect(
+        [&]() {
+          _propertiesWindow.reset();
+          return true;
+        },
+        false);
   }
   _propertiesWindow->present();
 }

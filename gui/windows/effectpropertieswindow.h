@@ -64,6 +64,7 @@ class EffectPropertiesWindow : public PropertiesWindow {
   Gtk::Button _removeConnectionButton{"Remove"};
 
   std::unique_ptr<Gtk::Dialog> dialog_;
+  std::unique_ptr<Gtk::Dialog> nested_dialog_;
 
   theatre::Effect *_effect;
 };

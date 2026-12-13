@@ -105,6 +105,7 @@ class ColorSelectWidget : public Gtk::Box {
   theatre::VariableEffect *variable_ = nullptr;
   sigc::signal<void()> signal_color_changed_;
   std::unique_ptr<Gtk::Dialog> dialog_;
+  std::unique_ptr<Gtk::Dialog> nested_dialog_;
 
   void SetVariableLabel();
 

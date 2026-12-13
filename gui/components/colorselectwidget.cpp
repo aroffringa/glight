@@ -62,16 +62,18 @@ void ColorSelectWidget::OpenColorSelection() {
 }
 
 void ColorSelectWidget::OpenVariableSelection() {
-  ControllableSelectionDialog dialog("Select color variable", true);
+  dialog_ = std::make_unique<ControllableSelectionDialog>("Select color variable", true);
+  ControllableSelectionDialog &dialog = static_cast<ControllableSelectionDialog &>(*dialog_);
   dialog.SetFilter(ObjectListType::OnlyVariables);
   dialog.ShowNewButton(true);
   dialog.SignalNewClicked().connect([&]() {
-    StringInputDialog string_dialog("New variable", "Name of new variable:", "");
-    string_dialog.signal_response().connect([&](int response) {
+    nested_dialog_ =
+        std::make_unique<StringInputDialog>("New variable", "Name of new variable:", "");
+    nested_dialog_->signal_response().connect([&](int response) {
       if (response == Gtk::ResponseType::OK) {
         std::unique_ptr<theatre::Effect> effect = std::make_unique<theatre::VariableEffect>();
         theatre::Folder &parent = dialog.SelectedFolder();
-        effect->SetName(string_dialog.Value());
+        effect->SetName(static_cast<StringInputDialog &>(*nested_dialog_).Value());
         theatre::Management &management = Instance::Management();
         system::ObservingPtr<theatre::Effect> added =
             management.AddEffectPtr(std::move(effect), parent);
@@ -79,17 +81,22 @@ void ColorSelectWidget::OpenVariableSelection() {
         Instance::Events().EmitUpdate();
         dialog.SelectObject(*added);
       }
+      nested_dialog_.reset();
     });
-    string_dialog.show();
+    nested_dialog_->show();
   });
   dialog.signal_response().connect([&](int response) {
     theatre::VariableEffect *v =
         dynamic_cast<theatre::VariableEffect *>(dialog.SelectedObject().Get());
-    if (v && v != variable_) {
-      variable_ = v;
-      SetVariableLabel();
-      signal_color_changed_();
+    if (response == Gtk::ResponseType::OK) {
+      if (v && v != variable_) {
+        variable_ = v;
+        SetVariableLabel();
+        signal_color_changed_();
+      }
     }
+    dialog_.reset();
+    nested_dialog_.reset();
   });
   dialog.show();
 }

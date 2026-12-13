@@ -1,10 +1,13 @@
 #ifndef GUI_NAMEFRAME_H_
 #define GUI_NAMEFRAME_H_
 
+#include <memory>
+
 #include <sigc++/signal.h>
 
 #include <gtkmm/box.h>
 #include <gtkmm/button.h>
+#include <gtkmm/dialog.h>
 #include <gtkmm/entry.h>
 #include <gtkmm/label.h>
 
@@ -41,6 +44,7 @@ class NameFrame : public Gtk::Box {
   Gtk::Box _buttonBox;
   Gtk::Button _button;
   sigc::signal<void()> _signalNameChange;
+  std::unique_ptr<Gtk::Dialog> dialog_;
 };
 
 }  // namespace glight::gui
