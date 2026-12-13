@@ -800,6 +800,7 @@ void SceneWindow::SetFadeSpeed() {
       if (blackout) {
         blackout->SetFadeSpeed(std::atof(dialog.Value().c_str()));
       }
+      dialog_.reset();
     });
     dialog_->show();
   }

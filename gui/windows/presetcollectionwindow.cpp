@@ -131,11 +131,12 @@ void PresetCollectionWindow::onAddPreset() {
     if (management.HasCycle()) {
       _presetCollection->RemovePresetValue(_presetCollection->Size() - 1);
       lock.unlock();
-      Gtk::MessageDialog dialog(
+      dialog_ = std::make_unique<Gtk::MessageDialog>(
           "Can not add this object to the time sequence: "
           "this would create a cycle in the connections.",
           false, Gtk::MessageType::ERROR);
-      dialog.show();
+      dialog_->signal_response().connect([&](int) { dialog_.reset(); });
+      dialog_->show();
     } else {
       preset.SetValue(theatre::ControlValue::Max());
       lock.unlock();

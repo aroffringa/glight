@@ -30,7 +30,8 @@ CreateChaseDialog::CreateChaseDialog()
   _paned.set_end_child(_newChaseFrame);
   get_content_area()->append(_paned);
 
-  add_button("Cancel", Gtk::ResponseType::CANCEL);
+  Gtk::Button *cancel_button = add_button("Cancel", Gtk::ResponseType::CANCEL);
+  cancel_button->signal_clicked().connect([&] { close(); });
   _makeChaseButton = add_button("Make chase", Gtk::ResponseType::OK);
   _makeChaseButton->signal_clicked().connect(
       sigc::mem_fun(*this, &CreateChaseDialog::onCreateChaseButtonClicked), false);

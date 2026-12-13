@@ -150,11 +150,12 @@ void EffectPropertiesWindow::onInputsSelected(const std::vector<theatre::SourceV
       if (Instance::Management().HasCycle()) {
         _effect->RemoveConnection(_effect->Connections().size() - 1);
         lock.unlock();
-        Gtk::MessageDialog dialog(
+        dialog_ = std::make_unique<Gtk::MessageDialog>(
             "Can not add this connection to this effect: "
             "this would create a cycle in the connections.",
             false, Gtk::MessageType::ERROR);
-        dialog.show();
+        dialog_->signal_response().connect([&](int) { dialog_.reset(); });
+        dialog_->show();
         break;
       }
     }

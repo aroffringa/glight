@@ -73,6 +73,7 @@ class PresetCollectionWindow : public PropertiesWindow {
 
   theatre::PresetCollection *_presetCollection;
   sigc::scoped_connection update_connection_;
+  std::unique_ptr<Gtk::Dialog> dialog_;
 };
 
 }  // namespace glight::gui

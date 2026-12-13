@@ -461,8 +461,8 @@ void MainWindow::onMIImportClicked() {
         system::ReadOpenFixture(*_management, *root);
       }
       EmitUpdate();
-      dialog_.reset();
     }
+    dialog_.reset();
   });
   dialog.show();
 }

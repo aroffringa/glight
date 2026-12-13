@@ -670,8 +670,8 @@ void VisualizationWidget::onSaveImage() {
       DrawShapshot(cairo, {}, width, height);
       cairo->show_page();
       surface->finish();
-      dialog_.reset();
     }
+    dialog_.reset();
   });
   dialog.show();
 }
