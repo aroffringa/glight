@@ -623,7 +623,7 @@ void VisualizationWidget::onGroupFixtures() {
   const std::string name = parent.GetAvailableName("group");
   theatre::FixtureGroup &group = *_management->AddFixtureGroup(parent, name);
   for (const system::ObservingPtr<theatre::Fixture> &fixture : _selectedFixtures) {
-    group.Insert(fixture);
+    group.Append(fixture);
   }
   lock.unlock();
   _eventTransmitter->EmitUpdate();

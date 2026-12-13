@@ -245,7 +245,7 @@ void ParseFixtureGroups(const json::Array &node, Management &management) {
     const Array &fixtures = ToArr(f_node["fixtures"]);
     for (const Node &f : fixtures) {
       ObservingPtr<Fixture> fixture = management.GetTheatre().GetFixturePtr(ToStr(f));
-      group->Insert(std::move(fixture));
+      group->Append(std::move(fixture));
     }
   }
 }
