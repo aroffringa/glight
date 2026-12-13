@@ -46,7 +46,7 @@ void GroupWindow::StoreGroup() {
   group_.Clear();
   std::vector<ObservingPtr<NamedObject>> objects = reorder_widget_.GetList();
   for (ObservingPtr<NamedObject> object : objects) {
-    group_.Insert(static_cast<ObservingPtr<Fixture>>(object));
+    group_.Append(static_cast<ObservingPtr<Fixture>>(object));
   }
 }
 
