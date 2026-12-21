@@ -154,7 +154,7 @@ inline TransitionType GetTransitionType(const std::string &str) {
     return TransitionType::FadeFromFull;
   else if (str == "fade_to_full")
     return TransitionType::FadeToFull;
-  else if (str == "Constant acceleration")
+  else if (str == "constant_acceleration")
     return TransitionType::ConstantAcceleration;
   else if (str == "random")
     return TransitionType::Random;
